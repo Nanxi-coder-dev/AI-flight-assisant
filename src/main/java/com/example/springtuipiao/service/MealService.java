@@ -1,5 +1,7 @@
 package com.example.springtuipiao.service;
 
+import com.example.springtuipiao.pojo.MealOrder;
+import com.example.springtuipiao.pojo.MealOrderStatus;
 import com.example.springtuipiao.pojo.MealRequest;
 import com.example.springtuipiao.pojo.MealRequestResponse;
 import com.example.springtuipiao.pojo.SpecialMeal;
@@ -13,6 +15,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MealService {
 
     private final Map<String, MealRequest> mealRequests = new ConcurrentHashMap<>();
+
+    /** 餐食订单内存存储：key = bookingNumber */
+    private final Map<String, MealOrder> mealOrders = new ConcurrentHashMap<>();
 
     /**
      * 申请特殊餐食
@@ -106,5 +111,45 @@ public class MealService {
             default:
                 return "其他";
         }
+    }
+
+    /**
+     * 查询餐食订单
+     *
+     * @param bookingNumber 预订号
+     * @return 订单，不存在时返回 null
+     */
+    public MealOrder getMealOrder(String bookingNumber) {
+        return mealOrders.get(bookingNumber);
+    }
+
+    /**
+     * 保存（新增或覆盖更新）餐食订单
+     *
+     * @param mealOrder 餐食订单
+     * @return 已保存的订单
+     */
+    public MealOrder saveMealOrder(MealOrder mealOrder) {
+        if (mealOrder.getOrderTime() == null) {
+            mealOrder.setOrderTime(LocalDateTime.now());
+        }
+        mealOrders.put(mealOrder.getBookingNumber(), mealOrder);
+        return mealOrder;
+    }
+
+    /**
+     * 取消餐食订单
+     *
+     * @param bookingNumber 预订号
+     * @return 取消后的订单，不存在时返回 null
+     */
+    public MealOrder cancelMealOrder(String bookingNumber) {
+        MealOrder order = mealOrders.get(bookingNumber);
+        if (order == null) {
+            return null;
+        }
+        order.setStatus(MealOrderStatus.CANCELLED);
+        mealOrders.put(bookingNumber, order);
+        return order;
     }
 }

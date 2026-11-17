@@ -1,5 +1,6 @@
 package com.example.springtuipiao.service;
 
+import com.example.springtuipiao.pojo.MealOrderReply;
 import com.example.springtuipiao.pojo.MealRequest;
 import com.example.springtuipiao.pojo.MealRequestResponse;
 import com.example.springtuipiao.pojo.SpecialMeal;
@@ -27,12 +28,22 @@ public class CustomerSupportAssistant {
     @Autowired
     private FlightBookingService flightBookingService;
 
+    @Autowired
+    private MealOrderService mealOrderService;
+
     private final Random random = new Random();
 
     /**
      * 增强的聊天方法，支持餐食功能
      */
     public Flux<String> chat(String chatId, String userMessageContent, String bookingNumber, String passengerName) {
+        // 餐食订购模块：命中订购/询问/取消/换餐意图，或存在进行中的餐食订购会话时，
+        // 交给状态机处理，保证对话连贯、结果可预期。
+        if (mealOrderService.isMealOrderIntent(userMessageContent) || mealOrderService.hasActiveSession(chatId)) {
+            MealOrderReply reply = mealOrderService.handle(chatId, userMessageContent, bookingNumber, passengerName);
+            return Flux.just(reply.getReply());
+        }
+
         // 所有请求都通过AI处理，但如果是餐食相关请求且预订信息完整，我们会特殊处理
         boolean isMealRequest = containsMealRequestKeywords(userMessageContent) || containsMealQueryKeywords(userMessageContent);
 

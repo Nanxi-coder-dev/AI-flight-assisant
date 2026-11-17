@@ -1,8 +1,10 @@
 package com.example.springtuipiao.controller;
 
 import com.example.springtuipiao.pojo.BookingDetails;
+import com.example.springtuipiao.pojo.MealOrderReply;
 import com.example.springtuipiao.service.CustomerSupportAssistant;
 import com.example.springtuipiao.service.FlightBookingService;
+import com.example.springtuipiao.service.MealOrderService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,6 +30,9 @@ public class AssistantController {
 
 	@Autowired
 	private FlightBookingService flightBookingService;
+
+	@Autowired
+	private MealOrderService mealOrderService;
 
 	public AssistantController(CustomerSupportAssistant agent) {
 		this.agent = agent;
@@ -144,7 +149,20 @@ public class AssistantController {
 	}
 
 	/**
-	 * 专门处理餐食申请的端点
+	 * 餐食订购结构化接口（供 Vue3 前端对接）
+	 * <p>
+	 * 返回完整状态：话术、当前状态、最新餐食订单与航班信息。
+	 */
+	@PostMapping("/meal-order")
+	public MealOrderReply mealOrder(@RequestBody Map<String, String> request) {
+		String chatId = request.get("chatId");
+		String message = request.get("message");
+		String bookingNumber = request.get("bookingNumber");
+		String passengerName = request.get("passengerName");
+		return mealOrderService.handle(chatId, message, bookingNumber, passengerName);
+	}
+
+	/* 专门处理餐食申请的端点
 	 */
 	@PostMapping("/meal/request")
 	public Map<String, Object> handleMealRequest(@RequestBody Map<String, String> request) {
